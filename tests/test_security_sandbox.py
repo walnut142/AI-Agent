@@ -44,10 +44,14 @@ class TestASTAuditor:
         assert result.is_safe
 
     def test_syntax_error_flagged(self):
+        """语法错误标记为警告（非安全违规），允许执行时重试。"""
         auditor = ASTSecurityAuditor()
         code = "def foo(:\n  pass"
         result = auditor.audit(code)
-        assert not result.is_safe
+        # 语法错误是警告，不是安全违规
+        assert result.is_safe
+        assert result.has_syntax_error
+        assert len(result.warnings) >= 1
 
 
 class TestKeywordFilter:

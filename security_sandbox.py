@@ -36,6 +36,7 @@ class SecurityAuditResult:
     violations: List[str] = field(default_factory=list)  # 违规项列表
     warnings: List[str] = field(default_factory=list)    # 警告项列表
     risk_level: str = "low"                        # 风险等级: low / medium / high / critical
+    has_syntax_error: bool = False                 # 是否存在语法错误
 
     def add_violation(self, msg: str):
         """添加一个违规项，标记为不安全。"""
@@ -102,11 +103,12 @@ class ASTSecurityAuditor:
         """
         result = SecurityAuditResult()
 
-        # 尝试解析AST，语法错误本身就是一个安全信号
+        # 尝试解析AST，语法错误作为警告（非安全违规），允许后续执行尝试
         try:
             tree = ast.parse(code)
         except SyntaxError as e:
-            result.add_violation(f"语法错误，无法解析代码: {e}")
+            result.add_warning(f"语法错误: {e}（将尝试执行，可能由LLM代码质量问题导致）")
+            result.has_syntax_error = True
             return result
 
         # 代码长度检查（防止DoS）

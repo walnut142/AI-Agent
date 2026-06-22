@@ -75,19 +75,37 @@ def get_data_summary(df: pd.DataFrame) -> str:
 
 def clean_llm_code(raw_code: str) -> str:
     """
-    清洗LLM返回的代码文本，去除markdown标记和多余包装。
-
-    Args:
-        raw_code: LLM返回的原始文本
-
-    Returns:
-        str: 清洗后的纯Python代码
+    清洗LLM返回的代码文本：
+    1. 去除markdown标记
+    2. 替换中文全角标点为英文半角标点（防止AST解析失败）
     """
     # 去除 markdown 代码块标记
     code = raw_code.strip()
     code = re.sub(r"^```python\s*", "", code, flags=re.MULTILINE)
     code = re.sub(r"^```\s*$", "", code, flags=re.MULTILINE)
     code = code.strip()
+
+    # 替换中文全角标点为英文半角（LLM 常见错误）
+    punct_map = {
+        "：": ":",
+        "（": "(",
+        "）": ")",
+        "，": ",",
+        "；": ";",
+        "【": "[",
+        "】": "]",
+        "＝": "=",
+        "＞": ">",
+        "＜": "<",
+        "！": "!=",
+        "‘": "'",
+        "’": "'",
+        "“": '"',   # 左双引号
+        "”": '"',   # 右双引号
+    }
+    for cn, en in punct_map.items():
+        code = code.replace(cn, en)
+
     return code
 
 
