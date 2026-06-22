@@ -16,6 +16,23 @@ from dataclasses import dataclass, field
 import config
 
 
+def _is_string_dtype(series: pd.Series) -> bool:
+    """
+    判断Series是否为字符串类型（兼容 pandas 2.x 和 3.x）。
+    pandas 3.x 中字符串列可能使用 StringDtype 而非 object。
+    """
+    if pd.api.types.is_string_dtype(series):
+        return True
+    if pd.api.types.is_object_dtype(series):
+        # object 列可能包含混合类型，检查前几个非空值是否为字符串
+        non_null = series.dropna()
+        if len(non_null) == 0:
+            return False
+        sample = non_null.head(5)
+        return all(isinstance(v, str) for v in sample)
+    return False
+
+
 # ============================================================
 # 数据结构：异常检测结果
 # ============================================================
@@ -282,7 +299,7 @@ class AnomalyDetector:
         2. 日期列格式不一致
         """
         for col in df.columns:
-            if df[col].dtype == object:
+            if _is_string_dtype(df[col]):
                 series = df[col].dropna()
                 if len(series) == 0:
                     continue
@@ -333,7 +350,7 @@ class AnomalyDetector:
     # --------------------------------------------------------
     def _detect_low_frequency_categories(self, df: pd.DataFrame, result: AnomalyDetectionResult):
         """检测分类列中的极低频类别（可能为噪声数据）。"""
-        cat_cols = df.select_dtypes(include=["object", "category"]).columns.tolist()
+        cat_cols = [col for col in df.columns if _is_string_dtype(df[col]) or isinstance(df[col].dtype, pd.CategoricalDtype)]
 
         for col in cat_cols:
             series = df[col].dropna()
