@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+
+# 环境变量（含API Key，不能上传）
+.env
+
+# 缓存和临时文件
+.cache/
+chat_history/
+user_data/
+knowledge_base/custom_entries.json
+users.json
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# 系统文件
+.DS_Store
+Thumbs.db
